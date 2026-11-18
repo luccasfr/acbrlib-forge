@@ -23,7 +23,7 @@ flock 9
 svn_retry() {
   local attempt
   for attempt in 1 2 3 4 5 6; do
-    svn "$@" && return 0
+    svn --non-interactive --config-option servers:global:http-timeout=60 "$@" && return 0
     echo "svn falhou (tentativa $attempt); repetindo" >&2
     [ -d "$ACBR_HOME/.svn" ] && svn cleanup "$ACBR_HOME" || true
     sleep $((attempt * 5))
@@ -50,7 +50,7 @@ python3 /opt/acbrlib/patches.py apply "$ACBR_HOME" "$PATCHES"
 svn_export() {
   local attempt
   for attempt in 1 2 3 4 5 6; do
-    svn export --quiet --force -r "$ACBR_REV" "$ACBR_URL/$1" "$2" && return 0
+    svn export --non-interactive --config-option servers:global:http-timeout=60 --quiet --force -r "$ACBR_REV" "$ACBR_URL/$1" "$2" && return 0
     echo "svn export falhou (tentativa $attempt); repetindo" >&2
     sleep $((attempt * 5))
   done

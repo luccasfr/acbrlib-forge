@@ -12,10 +12,14 @@ function run(command: string, args: string[], env?: NodeJS.ProcessEnv): void {
     throw new Error(`${command} failed (${result.error?.message ?? result.status}).`);
 }
 
-export function git(args: string[]): string {
-  const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", windowsHide: true });
-  if (result.error || result.status !== 0) throw new Error(result.error?.message ?? result.stderr.trim());
+function capture(command: string, args: string[]): string {
+  const result = spawnSync(command, args, { cwd: ROOT, encoding: "utf8", windowsHide: true });
+  if (result.error || result.status !== 0) throw new Error(result.error?.message ?? (result.stderr.trim() || command));
   return result.stdout.trim();
+}
+
+export function git(args: string[]): string {
+  return capture("git", args);
 }
 
 export function build(): void {
@@ -62,14 +66,20 @@ export function build(): void {
       }
     } else {
       run("docker", ["build", "--platform", "linux/amd64", "-t", IMAGE, join(ROOT, "docker")]);
-      run("docker", [
-        "run", "--platform", "linux/amd64", "--rm",
+      const container = capture("docker", [
+        "create", "--platform", "linux/amd64",
         "-e", `ACBR_REV=${revision}`, "-e", `ACBR_URL=${OFFICIAL_ACBR_URL}`,
         "-e", `ACBR_MODULES=${modules.join(" ")}`, "-e", `ACBR_TARGETS=${targets.join(" ")}`,
-        "-v", `${IMAGE}-${identity}:/src`, "-v", `${stage}:/out`,
-        "-v", `${PATCHES_PATH}:/opt/acbrlib/patches.json:ro`,
+        "-v", `${IMAGE}-${identity}:/src`,
         IMAGE,
       ]);
+      try {
+        run("docker", ["cp", PATCHES_PATH, `${container}:/opt/acbrlib/patches.json`]);
+        run("docker", ["start", "-a", container]);
+        run("docker", ["cp", `${container}:/out/.`, stage]);
+      } finally {
+        run("docker", ["rm", "-fv", container]);
+      }
     }
     const manifest = finalizeOutput(stage, sha, dirty);
     for (const wanted of targets) {
