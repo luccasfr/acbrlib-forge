@@ -1,7 +1,7 @@
-# Contributing
+# Como contribuir
 
-Run `bun install --frozen-lockfile`, `bun run check` and `bun run test`. Where a change affects output, build from a clean clone and report the SVN revision, target, modules and smoke-test result.
+Execute `bun install --frozen-lockfile`, `bun run check` e `bun run test`. Se a mudança afetar os binários, compile em um clone limpo e informe a revisão do SVN, o alvo, os módulos e o resultado do teste de carga.
 
-Keep source patches narrowly scoped and record the affected upstream file, reason and revision. Preserve upstream notices for copied source and patch excerpts. When proposing a new target, include how to build it on a clean host and load the resulting library on its own platform.
+Mantenha os patches pequenos e registre o arquivo original, o motivo e a revisão. Preserve os avisos de terceiros. Ao propor um alvo, inclua o procedimento de compilação em um host limpo e o teste de carga nativo.
 
-Changing the recipe or default modules requires a new matrix run and signed approval before tagging a release.
+Alterações na receita ou nos módulos padrão exigem uma nova matriz e aprovação assinada antes da tag. Consulte o [guia de release](RELEASING.md).

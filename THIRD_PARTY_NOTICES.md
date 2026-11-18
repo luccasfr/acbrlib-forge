@@ -1,8 +1,8 @@
-# Third-party notices
+# Avisos de terceiros
 
-- ACBr and ACBrLib sources are obtained from the public SVN at the pinned revision. Projeto ACBr describes its code as LGPL. Preserve the notices and terms of each upstream file, including patches to ACBr sources under `patches/`. [Projeto ACBr sources](https://projetoacbr.com.br/fontes/)
-- The Darwin patches also touch bundled Synapse sources. Those changes follow the terms and notices of the affected Synapse files.
-- The build obtains Lazarus and Free Pascal from their upstream projects. They provide the compiler and units used during compilation.
-- Windows OpenSSL, libxml2, auxiliary DLLs and the NFe schemas come from the pinned ACBr tree. The macOS package uses Homebrew OpenSSL and the system libxml2.
+- O Forge obtém os fontes do ACBr e da ACBrLib no SVN público, na revisão declarada. Preserve os termos e os avisos de cada arquivo, inclusive dos trechos usados em `patches/`. [Fontes e licença do Projeto ACBr](https://projetoacbr.com.br/fontes/)
+- Os patches para Darwin também afetam arquivos do Synapse incorporados ao ACBr. Essas alterações seguem os termos e avisos dos arquivos do Synapse.
+- Lazarus e Free Pascal fornecem o compilador e as unidades usados no build. O Forge obtém ambos nas fontes de origem dos projetos.
+- OpenSSL, libxml2, DLLs auxiliares e schemas da NF-e no Windows vêm da revisão escolhida do ACBr. O pacote macOS usa OpenSSL do Homebrew e a libxml2 do sistema.
 
-Before distributing binaries, reconcile every generated or bundled file with its notices and source obligations. Provide the corresponding sources and applied patches as required by those terms. The GitHub workflow keeps binary artifact transfer disabled until that review is recorded.
+Antes de distribuir os binários, confira os avisos e as obrigações de disponibilização dos fontes de cada arquivo. Inclua os fontes correspondentes e os patches aplicados conforme esses termos. Veja a configuração da publicação no [guia de release](RELEASING.md).

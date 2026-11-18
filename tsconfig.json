@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["bun"]
   },
-  "include": ["*.ts", "*.tsx", "patches/*.ts", "tests/*.ts"]
+  "include": ["*.ts", "src/**/*.ts", "src/**/*.tsx", "patches/*.ts", "tests/*.ts"]
 }

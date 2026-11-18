@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { APPROVERS_FILE, LOCK_FILE, verifyApproval } from "../approval.ts";
-import { formatLock } from "../lock.ts";
+import { APPROVERS_FILE, LOCK_FILE, verifyApproval } from "../src/approval.ts";
+import { formatLock } from "../src/lock.ts";
 
 let repo: string;
 

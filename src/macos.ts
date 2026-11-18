@@ -14,23 +14,21 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { DEFAULT_MODULES, OFFICIAL_ACBR_URL, PATCHES_PATH, readLock } from "./lock.ts";
-import { darwinPatches } from "./patches/darwin.ts";
+import { basename, join, resolve } from "node:path";
+import { DEFAULT_MODULES, OFFICIAL_ACBR_URL, PATCHES_PATH, ROOT, readLock } from "./lock.ts";
+import { darwinPatches } from "../patches/darwin.ts";
 
 const LAZARUS_TAG = "lazarus_3_6";
 const LAZARUS_EXPECTED_SHA256 =
   "535c01c9f6dc00867753b2a4d4e08b12fc8939ed314b5179c8bcb19f7d836f35";
 const ACBR_URL = process.env.ACBR_URL ?? OFFICIAL_ACBR_URL;
 
-const here = dirname(fileURLToPath(import.meta.url));
 // ACBR_OUT separa o build de uma revisão candidata (`update.ts`) do aprovado.
-const output = resolve(process.env.ACBR_OUT ?? join(here, "out"));
+const output = resolve(process.env.ACBR_OUT ?? join(ROOT, "out"));
 const cache = resolve(process.env.ACBR_CACHE ?? join(homedir(), ".cache/acbrlib-forge"));
 const cpu = process.arch === "arm64" ? "aarch64" : "x86_64";
 const lazarus = join(cache, `lazarus-${LAZARUS_TAG}-${cpu}`);
-const acbr = join(cache, `acbr-${cpu}-${process.env.ACBR_SOURCE_ID ?? "local"}`);
+const acbr = join(cache, `acbr-${cpu}-svn-v1`);
 const target = `macos-${cpu}`;
 const targetDirectory = join(output, target);
 const sharedPatchesPath = PATCHES_PATH;
@@ -112,8 +110,7 @@ function ensureLazbuild(): string {
 
 function ensureSources(): void {
   // A cópia de trabalho é reaproveitada: desfaz os patches comuns antes de atualizar.
-  const patched = [...new Set(sharedPatches.map((patch) => join(acbr, patch.file)))].filter(existsSync);
-  if (patched.length > 0) svn(["revert", "--quiet", ...patched]);
+  if (existsSync(join(acbr, ".svn"))) svn(["revert", "--quiet", "--recursive", acbr]);
   if (!existsSync(join(acbr, ".svn")))
     svn(["checkout", "--quiet", "--depth", "empty", "-r", revision!, ACBR_URL, acbr]);
   // Só na primeira vez: repetir --set-depth empty apagaria as subpastas.
@@ -275,4 +272,4 @@ const entries = modules.flatMap((module) => build(lazbuild, module));
 writeManifest(entries, lazbuild, opensslPrefix);
 console.log(`Bibliotecas em ${targetDirectory}`);
 // Python do sistema: não traz um OpenSSL já carregado que mascare a busca.
-run("/usr/bin/python3", ["-I", join(here, "docker/smoke.py"), output, target], { stdio: "inherit" });
+run("/usr/bin/python3", ["-I", join(ROOT, "scripts/smoke.py"), output, target], { stdio: "inherit" });

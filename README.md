@@ -1,8 +1,22 @@
 # ACBrLib Forge
 
+![CI](https://github.com/luccasfr/acbrlib-forge/actions/workflows/validate.yml/badge.svg?branch=main)
+
 Compile a ACBrLib ConsoleMT a partir de uma revisão do SVN oficial do ACBr, com a mesma receita em desenvolvimento e no release. O Forge gera bibliotecas por plataforma, inclui os schemas da NF-e e registra a origem e o SHA-256 de cada arquivo.
 
 Projeto independente para os [fontes públicos do Projeto ACBr](https://projetoacbr.com.br/fontes/).
+
+## Por que existe
+
+Integradores precisam saber exatamente qual revisão da ACBrLib está em uso e quais binários foram testados. O Forge liga a revisão e a receita de build aos arquivos que chegam ao release.
+
+```mermaid
+flowchart LR
+    svn["Revisão SVN"] --> build["Build e testes nativos"]
+    build --> evidence["Artefatos cifrados e SHA-256"]
+    evidence --> approval["Aprovação assinada"]
+    approval --> release["Release com os binários aprovados"]
+```
 
 ## Escolha seu ponto de partida
 
@@ -31,7 +45,7 @@ bun run forge build
 | macOS Apple Silicon | Lazarus/FPC nativo | No macOS arm64 |
 | macOS Intel | Lazarus/FPC nativo | No macOS x64 |
 
-No Windows, teste as DLLs com `python docker/smoke.py out windows-x86_64`. Os alvos Windows x86 e Linux arm64 ainda aguardam comprovação em build limpo e teste de carga nativo.
+No Windows, teste as DLLs com `python scripts/smoke.py out windows-x86_64`. Os alvos Windows x86 e Linux arm64 ainda aguardam comprovação em build limpo e teste de carga nativo.
 
 Os módulos padrão são **BAL**, **PosPrinter**, **NFe** e **AbecsPinpad**. Todos usam ConsoleMT com multithreading, `cdecl` e sem interface gráfica. O módulo NFe usa `NOREPORT`. Para compilar só NFe no PowerShell, por exemplo:
 
@@ -62,6 +76,8 @@ Configure o seu aplicativo para carregar a biblioteca da arquitetura corresponde
 
 Cada pacote de release é um `.tar.gz` para um alvo. Extraia-o com `tar -xf <arquivo.tar.gz>`. O pacote contém `out/`, as informações dos fontes e os avisos de terceiros. Compare o SHA-256 do arquivo baixado com o valor publicado em `SHA256SUMS`.
 
+O Docker reutiliza o volume `acbrlib-forge-svn-cache-v1` para os fontes. Para recuperar espaço, remova esse volume quando nenhum build estiver em execução. Ele será recriado no próximo build.
+
 ## Revisar uma candidata
 
 ```sh
@@ -74,3 +90,5 @@ O primeiro comando abre o navegador de revisões do SVN no terminal. O segundo c
 ## Contribuição e licenças
 
 A receita original foi criada por Lucas Ferreira. Veja o [guia de contribuição](CONTRIBUTING.md) e os [avisos de terceiros](THIRD_PARTY_NOTICES.md). A licença MIT para a ferramenta está proposta e aguarda confirmação antes da publicação.
+
+**English summary.** ACBrLib Forge builds ConsoleMT libraries on Windows, Linux and macOS, records native test evidence and packages the same approved binaries for release.

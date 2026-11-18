@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { digest, finalizeOutput, verifyOutput } from "../manifest.ts";
-import { sourceLink, stageTarget } from "../release-package.ts";
+import { digest, finalizeOutput, verifyOutput } from "../src/manifest.ts";
+import { sourceLink, stageTarget } from "../src/release-package.ts";
 
 it("packages one target with its runtime and schemas and excludes build logs", () => {
   const root = mkdtempSync(join(tmpdir(), "forge-package-"));
@@ -29,7 +29,7 @@ it("packages one target with its runtime and schemas and excludes build logs", (
     expect(manifest.assets.map(({ file }) => file)).toEqual(["schemas/NFe/nfe.xsd", "windows-x86_64/libcrypto.dll"]);
     expect(readdirSync(join(staged, "windows-x86_64")).sort()).toEqual(["libcrypto.dll", "nfe.dll"]);
     writeFileSync(join(build, "schemas/NFe/nfe.xsd"), "modified");
-    expect(() => stageTarget(build, join(root, "reject"), "windows-x86_64")).toThrow(/missing or modified/);
+    expect(() => stageTarget(build, join(root, "reject"), "windows-x86_64")).toThrow(/ausente ou modificado/);
   } finally {
     rmSync(root, { force: true, recursive: true });
   }

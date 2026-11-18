@@ -3,6 +3,6 @@
 /out-candidate/
 /dist/
 /evidence.json
-/candidate-sources.md
+/candidates/
 /transport/
 /.forge-*/

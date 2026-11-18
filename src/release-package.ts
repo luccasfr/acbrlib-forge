@@ -2,14 +2,14 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { ROOT } from "./lock.ts";
+import { OFFICIAL_ACBR_URL, ROOT } from "./lock.ts";
 import { verifyOutput } from "./manifest.ts";
-import { record, TARGETS } from "./review.ts";
+import { approvedBuilds, TARGETS } from "./review.ts";
 
 export function sourceLink(value: string): string {
   const url = URL.parse(value);
   if (!url || url.protocol !== "https:" || url.username || url.password)
-    throw new Error("Set ACBRLIB_CORRESPONDING_SOURCE_URL to an HTTPS URL for the reviewed corresponding sources.");
+    throw new Error("Defina ACBRLIB_CORRESPONDING_SOURCE_URL com a URL HTTPS dos fontes correspondentes.");
   return url.href;
 }
 
@@ -17,7 +17,7 @@ export function stageTarget(input: string, output: string, target: (typeof TARGE
   const manifest = verifyOutput(input);
   const files = manifest.files.filter((entry) => entry.target === target && entry.file.startsWith(`${target}/`));
   if (!files.length || files.length !== manifest.files.filter((entry) => entry.target === target).length)
-    throw new Error(`Invalid library inventory for ${target}.`);
+    throw new Error(`Inventário de bibliotecas inválido para ${target}.`);
   const assets = manifest.assets.filter(({ file }) => file.startsWith(`${target}/`) || file.startsWith("schemas/"));
   mkdirSync(output, { recursive: true });
   for (const { file } of [...files, ...assets]) {
@@ -33,19 +33,24 @@ function packageTarget(target: string, input: string): void {
   const { version } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
   const tag = process.env.ACBRLIB_RELEASE_TAG;
   if (tag !== `v${version}` || !/^v\d+\.\d+\.\d+$/.test(tag))
-    throw new Error("The release tag must match the version in package.json.");
+    throw new Error("A tag de release deve corresponder à versão em package.json.");
   const source = sourceLink(process.env.ACBRLIB_CORRESPONDING_SOURCE_URL ?? "");
-  const evidence = record(target, input);
+  const evidence = approvedBuilds().find((entry) => entry.target === target);
+  if (!evidence) throw new Error(`Não há evidência aprovada para ${target}.`);
+  verifyOutput(input, {
+    forgeCommit: evidence.commit, forgeDirty: false, acbrUrl: OFFICIAL_ACBR_URL,
+    acbrRevision: evidence.revision, patches: evidence.patches,
+  });
   const scratch = mkdtempSync(join(tmpdir(), "forge-release-"));
   try {
     stageTarget(input, join(scratch, "out"), evidence.target);
     copyFileSync(join(ROOT, "THIRD_PARTY_NOTICES.md"), join(scratch, "THIRD_PARTY_NOTICES.md"));
     writeFileSync(join(scratch, "SOURCES.md"), [
-      "# Corresponding sources", "",
-      `- ACBr SVN revision: \`r${evidence.revision}\``,
-      `- Forge commit: \`${evidence.commit}\``,
-      `- Shared patch SHA-256: \`${evidence.patches}\``,
-      `- Reviewed source distribution: <${source}>`, "",
+      "# Fontes correspondentes", "",
+      `- Revisão SVN do ACBr: \`r${evidence.revision}\``,
+      `- Commit do Forge: \`${evidence.commit}\``,
+      `- SHA-256 dos patches compartilhados: \`${evidence.patches}\``,
+      `- Distribuição dos fontes: <${source}>`, "",
     ].join("\n"));
     const dist = join(ROOT, "dist");
     mkdirSync(dist, { recursive: true });
@@ -56,7 +61,7 @@ function packageTarget(target: string, input: string): void {
     });
     if (result.error || result.status !== 0) {
       rmSync(archive, { force: true });
-      throw new Error(result.error?.message ?? `tar failed (${result.status}).`);
+      throw new Error(result.error?.message ?? `Falha no tar (${result.status}).`);
     }
     console.log(archive);
   } finally {
@@ -67,7 +72,7 @@ function packageTarget(target: string, input: string): void {
 if (import.meta.main) {
   const [target, input] = process.argv.slice(2);
   try {
-    if (!target || !input) throw new Error("Usage: bun release-package.ts <target> <build-output>");
+    if (!target || !input) throw new Error("Uso: bun src/release-package.ts <alvo> <saída-do-build>");
     packageTarget(target, resolve(input));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

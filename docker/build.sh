@@ -40,7 +40,7 @@ if [ ! -d "$ACBR_HOME/Projetos/ACBrLib" ]; then
     "$ACBR_HOME/Projetos" "$ACBR_HOME/Projetos/ACBrLib"
 fi
 # A cópia de trabalho é reaproveitada: desfaz os patches antes de atualizar.
-python3 /opt/acbrlib/patches.py revert "$ACBR_HOME" "$PATCHES"
+svn_retry revert --quiet --recursive "$ACBR_HOME"
 svn_retry update --quiet -r "$ACBR_REV" --set-depth infinity \
   "$ACBR_HOME/Fontes" "$ACBR_HOME/Projetos/ACBrLib/Fontes"
 python3 /opt/acbrlib/patches.py apply "$ACBR_HOME" "$PATCHES"

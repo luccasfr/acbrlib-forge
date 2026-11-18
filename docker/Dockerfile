@@ -1,6 +1,6 @@
 # Compila a ACBrLib (variante ConsoleMT, sem GUI) para Linux x86_64 e, por
 # compilação cruzada, Windows x86_64. macOS não é coberto por esta imagem.
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96d3376b179bc
 
 ENV DEBIAN_FRONTEND=noninteractive \
     FPC_VERSION=3.2.2 \
@@ -12,7 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl subversion make binutils python3 fpc libssl3 libxml2 util-linux \
+        ca-certificates curl subversion make binutils python3 fpc=3.2.2+dfsg-20 libssl3 libxml2 util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 # Unidades RTL/FCL para win64, a partir dos fontes oficiais (o pacote
@@ -43,7 +43,7 @@ RUN curl -fsSL -o /tmp/lazarus.tar.gz \
         || (tail -50 /tmp/lazbuild.log; exit 1)) \
     && rm /tmp/lazbuild.log
 
-COPY build.sh smoke.py patches.py /opt/acbrlib/
+COPY docker/build.sh docker/patches.py scripts/smoke.py /opt/acbrlib/
 RUN chmod +x /opt/acbrlib/build.sh
 
 VOLUME ["/src", "/out"]
