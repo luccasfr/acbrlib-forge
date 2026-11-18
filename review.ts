@@ -11,7 +11,7 @@ import { exec, svnRange } from "./svn.ts";
 export const TARGETS = ["linux-x86_64", "windows-x86_64", "macos-aarch64", "macos-x86_64"] as const;
 const REPOSITORY = "luccasfr/acbrlib-forge";
 const WORKFLOW = ".github/workflows/validate.yml";
-const RECIPE = [".gitattributes", WORKFLOW, "build.ts", "macos.ts", "lock.ts", "manifest.ts", "review.ts",
+const RECIPE = [".gitattributes", ".github/workflows", "build.ts", "macos.ts", "lock.ts", "manifest.ts", "release-package.ts", "review.ts",
   "cli.ts", "svn.ts", "approval.ts", "docker", "patches", "modules.json", "package.json", "bun.lock"];
 
 export type Evidence = {

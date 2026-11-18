@@ -1,0 +1,107 @@
+name: Prepare release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      revision: ${{ steps.approval.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - name: Check tag and distribution
+        env:
+          TAG: ${{ github.ref_name }}
+          DISTRIBUTION_REVIEWED: ${{ vars.ACBRLIB_DISTRIBUTION_REVIEWED }}
+          ACBRLIB_CORRESPONDING_SOURCE_URL: ${{ vars.ACBRLIB_CORRESPONDING_SOURCE_URL }}
+        run: |
+          test "$DISTRIBUTION_REVIEWED" = true || {
+            echo "::error::Review binary redistribution and set ACBRLIB_DISTRIBUTION_REVIEWED=true."
+            exit 1
+          }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$TAG" = "v$(jq -er .version package.json)"
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          bun -e 'import { sourceLink } from "./release-package.ts"; sourceLink(process.env.ACBRLIB_CORRESPONDING_SOURCE_URL ?? "");'
+      - name: Verify signed revision approval
+        id: approval
+        run: |
+          approval=$(bun cli.ts verify)
+          revision=$(jq -er .revision <<< "$approval")
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: preflight
+    uses: ./.github/workflows/validate.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+
+  draft:
+    needs: [preflight, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+      REVISION: ${{ needs.preflight.outputs.revision }}
+      APPROVED_COMMIT: ${{ github.sha }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Verify archive set and record checksums
+        working-directory: dist
+        run: |
+          shopt -s nullglob
+          archives=(*.tar.gz)
+          test "${#archives[@]}" -eq 4
+          for target in linux-x86_64 windows-x86_64 macos-aarch64 macos-x86_64; do
+            test -s "acbrlib-forge-$TAG-$target.tar.gz"
+          done
+          sha256sum -- "${archives[@]}" > SHA256SUMS
+      - name: Attest release archives
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+      - name: Create GitHub Release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Resolve annotated and lightweight tags to the commit actually built.
+          refs=$(git ls-remote "https://github.com/$GH_REPO.git" "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          tag_commit=$(awk -v ref="refs/tags/$TAG" '$2 == ref {base=$1} $2 == ref "^{}" {peeled=$1} END {print peeled ? peeled : base}' <<< "$refs")
+          test "$tag_commit" = "$APPROVED_COMMIT"
+          cat > release-notes.md <<EOF
+          ACBrLib ConsoleMT from SVN revision r$REVISION.
+
+          Includes BAL, PosPrinter, NFe and AbecsPinpad. Choose the archive for
+          your operating system and architecture. Each archive includes the build
+          manifest, runtime dependencies, NF-e schemas and source information.
+
+          Compare each archive with the published SHA256SUMS file.
+          EOF
+          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS \
+            --draft --verify-tag --title "ACBrLib Forge $TAG · ACBr r$REVISION" \
+            --notes-file release-notes.md

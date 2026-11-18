@@ -1,47 +1,76 @@
 # ACBrLib Forge
 
-Builds the ACBrLib ConsoleMT libraries from a pinned revision of the public ACBr SVN. Includes a terminal interface for reviewing revisions and recording an SSH-signed approval backed by native test results. An independent project for [Projeto ACBr sources](https://projetoacbr.com.br/fontes/).
+Compile a ACBrLib ConsoleMT a partir de uma revisão do SVN oficial do ACBr, com a mesma receita em desenvolvimento e no release. O Forge gera bibliotecas por plataforma, inclui os schemas da NF-e e registra a origem e o SHA-256 de cada arquivo.
 
-## Build
+Projeto independente para os [fontes públicos do Projeto ACBr](https://projetoacbr.com.br/fontes/).
 
-Install Git and Bun. On Linux and Windows, use Docker with a Linux engine. On macOS, install the Xcode command-line tools, then run `brew install fpc subversion openssl@3`. From a Git clone:
+## Escolha seu ponto de partida
+
+| Quero… | Comece aqui |
+| --- | --- |
+| Usar uma biblioteca compilada | Baixe o pacote do seu sistema em **Releases**, quando houver uma versão publicada. |
+| Compilar no meu computador | Siga [Compilar a partir dos fontes](#compilar-a-partir-dos-fontes). |
+| Avaliar uma atualização do ACBr | Use [Revisar uma candidata](#revisar-uma-candidata). |
+| Aprovar uma revisão e preparar um release | Siga o [guia de release](RELEASING.md). |
+
+## Compilar a partir dos fontes
+
+Instale Git e Bun. No Windows e no Linux, tenha Docker com contêineres Linux. No macOS, instale as ferramentas de linha de comando do Xcode e rode `brew install fpc subversion openssl@3`.
+
+No diretório do clone:
 
 ```sh
 bun install --frozen-lockfile
 bun run forge build
 ```
 
-The CLI is also declared as `acbrlib-forge` in the package's bin entry. The default modules in `modules.json` are BAL, PosPrinter, NFe and AbecsPinpad. Builds use ConsoleMT, multithreading, cdecl and no GUI. The NFe module uses NOREPORT.
-
-| Target | Build host | Library smoke test |
+| Alvo | Compilação | Teste de carga |
 | --- | --- | --- |
-| Linux x86_64 | Docker (Linux amd64) | In the container |
-| Windows x86_64 | Docker cross-compiler (Linux amd64) | Windows x64 with Python x64 |
-| macOS Apple Silicon | Native macOS | Native macOS |
-| macOS Intel | Native macOS | Native macOS |
+| Linux x64 | Docker | No contêiner |
+| Windows x64 | Compilação cruzada no mesmo Docker | Python x64 no Windows |
+| macOS Apple Silicon | Lazarus/FPC nativo | No macOS arm64 |
+| macOS Intel | Lazarus/FPC nativo | No macOS x64 |
 
-Windows x86 and Linux aarch64 are candidates. Each needs a complete build from a clean clone and a smoke test on its target before joining the matrix.
+No Windows, teste as DLLs com `python docker/smoke.py out windows-x86_64`. Os alvos Windows x86 e Linux arm64 ainda aguardam comprovação em build limpo e teste de carga nativo.
 
-Set `ACBR_REV` to override the default SVN revision, `ACBR_MODULES` to select a space-separated list of ConsoleMT projects and `ACBR_TARGETS` to select compatible targets. Set `ACBR_OUT` for a custom destination. On macOS use `ACBR_DOCKER=1` for Linux and Windows cross-builds. The platform folders, NFe XSDs and JSON manifest land in `out/`. The manifest records SVN origin, forge commit, shared patch hash, toolchain metadata and SHA-256 for libraries, runtime dependencies and schemas.
+Os módulos padrão são **BAL**, **PosPrinter**, **NFe** e **AbecsPinpad**. Todos usam ConsoleMT com multithreading, `cdecl` e sem interface gráfica. O módulo NFe usa `NOREPORT`. Para compilar só NFe no PowerShell, por exemplo:
 
-On Windows, run the native smoke test with `python docker/smoke.py out windows-x86_64`. Linux requires OpenSSL 3 and libxml2 at runtime. On Windows the exported runtime DLLs go beside the libraries. The macOS build bundles OpenSSL 3 and uses the system libxml2.
+```powershell
+$env:ACBR_MODULES = 'NFe'
+bun run forge build
+Remove-Item Env:ACBR_MODULES
+```
 
-## Review and approve a revision
+| Variável | Uso |
+| --- | --- |
+| `ACBR_REV` | Escolhe a revisão do SVN. O padrão vem de `acbr.lock`. |
+| `ACBR_MODULES` | Lista de módulos ConsoleMT separados por espaços. O padrão vem de `modules.json`. |
+| `ACBR_TARGETS` | Limita o build aos alvos indicados, compatíveis com o host. |
+| `ACBR_OUT` | Define o diretório de saída. O padrão é `out/`. |
+| `ACBR_DOCKER=1` | Usa Docker no macOS para produzir os alvos Windows e Linux. |
+
+## Usar a saída
+
+```text
+out/
+├── manifest.json
+├── <plataforma>/       bibliotecas e dependências empacotadas
+└── schemas/NFe/       schemas para validação de XML
+```
+
+Configure o seu aplicativo para carregar a biblioteca da arquitetura correspondente e preserve as dependências do pacote ao lado dela. No Linux, OpenSSL 3 e libxml2 vêm do sistema. O macOS usa a libxml2 do sistema e inclui OpenSSL no pacote.
+
+Cada pacote de release é um `.tar.gz` para um alvo. Extraia-o com `tar -xf <arquivo.tar.gz>`. O pacote contém `out/`, as informações dos fontes e os avisos de terceiros. Compare o SHA-256 do arquivo baixado com o valor publicado em `SHA256SUMS`.
+
+## Revisar uma candidata
 
 ```sh
 bun run forge review
 bun run forge review 48681
 ```
 
-The first command opens the SVN browser and shows changes affecting the selected modules. The second builds a candidate in `out-candidate/`. Candidate builds leave the default output and the approved lock in place.
+O primeiro comando abre o navegador de revisões do SVN no terminal. O segundo compila a revisão indicada em `out-candidate/`, preservando a saída regular e a aprovação registrada. A aprovação exige a matriz de testes e um commit assinado com SSH. Consulte o [guia de release](RELEASING.md) para aprovar, reaprovar ou voltar a uma revisão anterior.
 
-1. Configure Git for SSH signing in this clone. Register the public key and identity in `approvers` with the Git `allowed_signers` format, such as `maintainer@example.org namespaces="git" ssh-ed25519 AAAA…`. The first registration signs itself. Subsequent changes require the signature of a previously authorized key.
-2. Run **Validate ACBrLib** manually against the candidate commit, giving the SVN revision. Review results from the four native targets and note the run ID.
-3. In the terminal UI, select the revision and supply the run ID. The CLI equivalent is `bun run forge approve 48681 --run <run-id> --notes "review notes"`. The command writes the lock and report and creates a signed commit. Reapproval and rollback use the same steps with the revision to approve.
-4. Run `bun run forge verify` on a clone with full Git history. Use `bun run forge verify --output out` to verify generated files from the current commit as well.
+## Contribuição e licenças
 
-The initial SVN pin is r48681. The public lock starts without a maintainer approval. The workflow records only evidence by default. Windows native CI needs the Docker output transferred between runners, so set `ACBRLIB_DISTRIBUTION_REVIEWED=true` in the GitHub repository after reviewing redistribution terms.
-
-## Credits and licensing
-
-Initial build and approval tooling by Lucas Ferreira. Third-party components and patches retain the terms described in [Third-party notices](THIRD_PARTY_NOTICES.md). The proposed license for the original tooling is MIT, pending confirmation before public distribution.
+A receita original foi criada por Lucas Ferreira. Veja o [guia de contribuição](CONTRIBUTING.md) e os [avisos de terceiros](THIRD_PARTY_NOTICES.md). A licença MIT para a ferramenta está proposta e aguarda confirmação antes da publicação.

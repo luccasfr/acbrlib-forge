@@ -3,13 +3,18 @@ name: Validate ACBrLib
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
     inputs:
       revision:
         description: SVN revision to validate (defaults to acbr.lock)
         type: string
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Approved Forge tag to package in this run
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -32,10 +37,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run test
-      - if: startsWith(github.ref, 'refs/tags/v')
-        run: bun cli.ts verify
 
   docker:
+    if: github.event_name == 'workflow_dispatch' || inputs.release_tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -52,16 +56,39 @@ jobs:
           name: evidence-linux-x86_64
           path: evidence.json
           if-no-files-found: error
-      - if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && github.event_name != 'pull_request'
+      - if: inputs.release_tag != ''
+        run: bun release-package.ts linux-x86_64 out
+        env:
+          ACBRLIB_RELEASE_TAG: ${{ inputs.release_tag }}
+          ACBRLIB_CORRESPONDING_SOURCE_URL: ${{ vars.ACBRLIB_CORRESPONDING_SOURCE_URL }}
+      - if: inputs.release_tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x86_64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+      - if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && vars.ACBRLIB_CORRESPONDING_SOURCE_URL != ''
+        name: Record corresponding sources for Windows test transfer
+        env:
+          ACBRLIB_CORRESPONDING_SOURCE_URL: ${{ vars.ACBRLIB_CORRESPONDING_SOURCE_URL }}
+        run: |
+          source=$(bun -e 'import { sourceLink } from "./release-package.ts"; console.log(sourceLink(process.env.ACBRLIB_CORRESPONDING_SOURCE_URL ?? ""));')
+          revision=$(jq -er .acbrRevision out/manifest.json)
+          printf '# Corresponding sources\n\nACBr r%s\n\n<%s>\n' "$revision" "$source" > candidate-sources.md
+      - if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && vars.ACBRLIB_CORRESPONDING_SOURCE_URL != ''
         uses: actions/upload-artifact@v4
         with:
           name: docker-output
-          path: out/
+          path: |
+            out/
+            !out/**/*.log
+            candidate-sources.md
+            THIRD_PARTY_NOTICES.md
           if-no-files-found: error
           retention-days: 1
 
   windows:
-    if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && github.event_name != 'pull_request'
+    if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && vars.ACBRLIB_CORRESPONDING_SOURCE_URL != ''
     needs: docker
     runs-on: windows-2022
     steps:
@@ -74,20 +101,32 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: docker-output
-          path: out
+          path: transport
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           architecture: x64
-      - run: python docker/smoke.py out windows-x86_64
-      - run: bun cli.ts record windows-x86_64 out > evidence.json
+      - run: python docker/smoke.py transport/out windows-x86_64
+      - run: bun cli.ts record windows-x86_64 transport/out > evidence.json
       - uses: actions/upload-artifact@v4
         with:
           name: evidence-windows-x86_64
           path: evidence.json
           if-no-files-found: error
+      - if: inputs.release_tag != ''
+        run: bun release-package.ts windows-x86_64 transport/out
+        env:
+          ACBRLIB_RELEASE_TAG: ${{ inputs.release_tag }}
+          ACBRLIB_CORRESPONDING_SOURCE_URL: ${{ vars.ACBRLIB_CORRESPONDING_SOURCE_URL }}
+      - if: inputs.release_tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x86_64
+          path: dist/*.tar.gz
+          if-no-files-found: error
 
   macos:
+    if: github.event_name == 'workflow_dispatch' || inputs.release_tag != ''
     strategy:
       fail-fast: false
       matrix:
@@ -115,9 +154,20 @@ jobs:
           name: evidence-${{ matrix.target }}
           path: evidence.json
           if-no-files-found: error
+      - if: inputs.release_tag != ''
+        run: bun release-package.ts "${{ matrix.target }}" out
+        env:
+          ACBRLIB_RELEASE_TAG: ${{ inputs.release_tag }}
+          ACBRLIB_CORRESPONDING_SOURCE_URL: ${{ vars.ACBRLIB_CORRESPONDING_SOURCE_URL }}
+      - if: inputs.release_tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
 
-  tag-matrix:
-    if: always() && startsWith(github.ref, 'refs/tags/v')
+  matrix-complete:
+    if: always() && inputs.release_tag != ''
     needs: [check, docker, windows, macos]
     runs-on: ubuntu-24.04
     steps:
