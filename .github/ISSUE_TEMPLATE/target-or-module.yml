@@ -1,0 +1,16 @@
+name: Target or module request
+description: Propose an additional build target or ACBrLib module.
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target architecture, operating system and module
+    validations:
+      required: true
+  - type: textarea
+    id: build
+    attributes:
+      label: Build and native validation
+      description: Include the SVN revision, toolchain, ConsoleMT project and smoke-test results if available.
+    validations:
+      required: true

@@ -1,0 +1,126 @@
+name: Validate ACBrLib
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: SVN revision to validate (defaults to acbr.lock)
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  ACBR_REV: ${{ inputs.revision }}
+  BUN_VERSION: '1.4.2'
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run test
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: bun cli.ts verify
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun cli.ts build
+      - run: bun cli.ts record linux-x86_64 out > evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-linux-x86_64
+          path: evidence.json
+          if-no-files-found: error
+      - if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-output
+          path: out/
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    if: vars.ACBRLIB_DISTRIBUTION_REVIEWED == 'true' && github.event_name != 'pull_request'
+    needs: docker
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-output
+          path: out
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python docker/smoke.py out windows-x86_64
+      - run: bun cli.ts record windows-x86_64 out > evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-windows-x86_64
+          path: evidence.json
+          if-no-files-found: error
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: macos-aarch64
+          - runner: macos-15-intel
+            target: macos-x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: brew install fpc subversion openssl@3
+      - run: bun cli.ts build
+        env:
+          ACBR_TARGETS: ${{ matrix.target }}
+      - run: bun cli.ts record "${{ matrix.target }}" out > evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.target }}
+          path: evidence.json
+          if-no-files-found: error
+
+  tag-matrix:
+    if: always() && startsWith(github.ref, 'refs/tags/v')
+    needs: [check, docker, windows, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
