@@ -1,6 +1,6 @@
 # Compila a ACBrLib (variante ConsoleMT, sem GUI) para Linux x86_64 e, por
 # compilação cruzada, Windows x86_64. macOS não é coberto por esta imagem.
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96d3376b179bc
+FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 
 ENV DEBIAN_FRONTEND=noninteractive \
     FPC_VERSION=3.2.2 \

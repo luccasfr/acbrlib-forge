@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Patches compartilhados sobre os fontes do ACBr (patches/shared.json).
 
-  patches.py revert <acbr> <patches.json>   desfaz os arquivos tocados (svn revert)
-  patches.py apply  <acbr> <patches.json>   aplica cada substituição
+  patches.py <acbr> <patches.json>   aplica cada substituição
 
 Cada patch troca um trecho exato (`from`) por `to`. Se `to` já estiver no
 arquivo, nada muda (revisão anterior à quebra ou ACBr já corrigido). Se nem
@@ -10,20 +9,13 @@ arquivo, nada muda (revisão anterior à quebra ou ACBr já corrigido). Se nem
 revisto. Os fontes do ACBr são ISO-8859-1; latin1 preserva cada byte.
 """
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 
 def main() -> int:
-    action, acbr, listing = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+    acbr, listing = Path(sys.argv[1]), Path(sys.argv[2])
     patches = json.loads(listing.read_text(encoding="utf-8"))
-    files = sorted({patch["file"] for patch in patches})
-    if action == "revert":
-        existing = [str(acbr / name) for name in files if (acbr / name).exists()]
-        if existing:
-            subprocess.run(["svn", "revert", "--quiet", *existing], check=True)
-        return 0
     for patch in patches:
         path = acbr / patch["file"]
         with open(path, encoding="latin1", newline="") as file:

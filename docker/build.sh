@@ -43,7 +43,7 @@ fi
 svn_retry revert --quiet --recursive "$ACBR_HOME"
 svn_retry update --quiet -r "$ACBR_REV" --set-depth infinity \
   "$ACBR_HOME/Fontes" "$ACBR_HOME/Projetos/ACBrLib/Fontes"
-python3 /opt/acbrlib/patches.py apply "$ACBR_HOME" "$PATCHES"
+python3 /opt/acbrlib/patches.py "$ACBR_HOME" "$PATCHES"
 
 # A NFe valida o XML contra os schemas e, no Windows, carrega OpenSSL e
 # libxml2 da pasta da biblioteca: ambos saem da mesma revisão do ACBr.
