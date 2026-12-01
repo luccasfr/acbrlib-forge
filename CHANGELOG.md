@@ -4,11 +4,19 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e a
 
 O [histórico de aprovações do ACBr](changes/README.md) registra a revisão SVN, a receita validada e os patches do Forge em cada aprovação.
 
-## Não publicado
+## 0.5.0
+
+Atualiza a revisão SVN do ACBr de r48681 para r49443. [Relatório da atualização](changes/r48681-r49443-ci46720567639.md)
 
 ### Adicionado
 
 - Índice de aprovações e relatórios com mudanças no SVN, na receita do Forge e nos patches aplicados à ACBrLib.
+- Métodos `NFE_ObterListaChaves` e `NFE_ObterDownloadXml` para listar chaves e baixar XMLs de NFC-e pelo SAE da SEFAZ-SP.
+
+### Alterado
+
+- A r49443 traz schemas atualizados de NF-e e ajustes no DANFE da Reforma Tributária, no evento de vinculação de pagamento e na leitura de CNPJ alfanumérico nas configurações da ACBrLib.
+- O modo ConsoleMT do ACBr agora inclui informações de depuração na NFe para Linux x64, o que aumenta o tamanho da biblioteca.
 
 ### Corrigido
 

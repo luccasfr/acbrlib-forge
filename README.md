@@ -7,7 +7,7 @@ Compile a ACBrLib ConsoleMT a partir de uma revisão do SVN oficial do ACBr, com
 
 Projeto independente para os [fontes públicos do Projeto ACBr](https://projetoacbr.com.br/fontes/).
 
-A r48681 foi aprovada para a receita da v0.4.0, após passar na matriz dos oito alvos. O histórico acompanha as revisões do ACBr e os patches e mudanças de build do Forge. [Histórico de aprovações](changes/README.md) · [Resultado da matriz da v0.4.0](https://github.com/luccasfr/acbrlib-forge/actions/runs/44555480289)
+O histórico reúne a matriz validada em cada aprovação, as mudanças no SVN do ACBr e os patches e ajustes de build do Forge. [Histórico de aprovações](changes/README.md) · [Revisão aprovada](acbr.lock)
 
 ## Por que existe
 
