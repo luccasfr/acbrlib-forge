@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseLock } from "./lock.ts";
+import { parseLock, type AcbrLock } from "./lock.ts";
 
 export const LOCK_FILE = "acbr.lock";
 export const APPROVERS_FILE = "approvers";
@@ -14,7 +14,7 @@ const forgeFiles: ApprovalFiles = { lockFile: LOCK_FILE, approversFile: APPROVER
 
 export type Approval = { revision: number; approvedBy: string; approvedAt: string; commit: string };
 
-function git(repo: string, args: string[], allowFailure = false): string | null {
+export function git(repo: string, args: string[], allowFailure = false): string | null {
   const result = spawnSync("git", args, { cwd: repo, encoding: "utf8", windowsHide: true });
   if (result.error) throw new Error(`Não foi possível executar git: ${result.error.message}`);
   if (result.status !== 0) {
@@ -32,8 +32,27 @@ export function signerKeys(content: string): string[] {
     .filter((line) => line && !line.startsWith("#"));
 }
 
-function fileAt(repo: string, revision: string, path: string): string {
+export function fileAt(repo: string, revision: string, path: string): string {
   return git(repo, ["show", `${revision}:${path}`], true) ?? "";
+}
+
+export function signedLocks(repo: string): { commit: string; lock: AcbrLock }[] {
+  const commits = (git(repo, ["log", "--no-merges", "--topo-order", "--reverse", "--format=%H", "--", LOCK_FILE]) ?? "")
+    .split(/\s+/).filter(Boolean);
+  const approvals = commits.map((commit) => ({ commit, lock: parseLock(fileAt(repo, commit, LOCK_FILE)) }))
+    .filter(({ lock }) => lock.approvedBy);
+  if (approvals.length) trustedApprovers(repo);
+  const runs = new Set<string>();
+  for (const { commit, lock } of approvals) {
+    const email = /<([^<>]+)>$/.exec(lock.approvedBy)?.[1];
+    const signers = signerKeys(fileAt(repo, commit, APPROVERS_FILE))
+      .filter((line) => line.split(/\s+/, 1)[0] === email).join("\n");
+    if (!lock.approvedAt || !/^[1-9][0-9]*$/.test(lock.evidence) || runs.has(lock.evidence) ||
+        !signedBy(repo, commit, signers))
+      throw new Error(`Aprovação histórica inválida no commit ${commit.slice(0, 7)}.`);
+    runs.add(lock.evidence);
+  }
+  return approvals;
 }
 
 function signedBy(repo: string, commit: string, signers: string): boolean {

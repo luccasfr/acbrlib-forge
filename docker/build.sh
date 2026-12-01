@@ -14,6 +14,7 @@ ACBR_TARGETS="${ACBR_TARGETS:-linux-x86_64 windows-x86_64}"
 export ACBR_HOME=/src/acbr
 OUT=/out
 PATCHES=/opt/acbrlib/patches.json
+NFE_ORDINALS=/opt/acbrlib/windows-nfe-ordinals.json
 [ -f "$PATCHES" ] || { echo "lista de patches ausente: $PATCHES" >&2; exit 2; }
 exec 9>/src/.build.lock
 flock 9
@@ -44,6 +45,9 @@ svn_retry revert --quiet --recursive "$ACBR_HOME"
 svn_retry update --quiet -r "$ACBR_REV" --set-depth infinity \
   "$ACBR_HOME/Fontes" "$ACBR_HOME/Projetos/ACBrLib/Fontes"
 python3 /opt/acbrlib/patches.py "$ACBR_HOME" "$PATCHES"
+if [[ " $ACBR_MODULES " == *" NFe "* && " $ACBR_TARGETS " == *" windows-"* ]]; then
+  python3 /opt/acbrlib/nfe_ordinals.py apply "$NFE_ORDINALS" "$ACBR_REV" "$ACBR_HOME"
+fi
 
 # A NFe valida o XML contra os schemas e, no Windows, carrega OpenSSL e
 # libxml2 da pasta da biblioteca. Essas DLLs são compiladas dos fontes
@@ -150,6 +154,9 @@ for target in $ACBR_TARGETS; do
       || { grep -E 'Error|Fatal' "$log" | tail -30; exit 1; }
     for file in "$dir/bin/$bin"/*."$ext"; do
       case "$target" in android-*) check_android "$file" "$target" "$prefix" ;; esac
+      if [[ "$module" == NFe && "$target" == windows-* ]]; then
+        python3 /opt/acbrlib/nfe_ordinals.py verify "$NFE_ORDINALS" "$ACBR_REV" "$file" "$target"
+      fi
       name=$(basename "$file")
       [ "$derived" = true ] && name=${name/64./32.}
       cp "$file" "$OUT/$target/$name"

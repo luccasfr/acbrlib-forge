@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { verifyApproval } from "./approval.ts";
+import { dirname, join } from "node:path";
+import { git as gitAt, verifyApproval } from "./approval.ts";
 import { git } from "./build.ts";
-import { DEFAULT_MODULES, OFFICIAL_ACBR_URL, ROOT, patchesDigest, readLock, writeLock } from "./lock.ts";
+import { buildVersion, HISTORY_INDEX, readHistory, renderIndex, renderReport, REPOSITORY, upstreamRange, verifyOrdinalHistory } from "./history.ts";
+import { DEFAULT_MODULES, OFFICIAL_ACBR_URL, ROOT, formatLock, patchesDigest, readLock } from "./lock.ts";
 import { digest, verifyOutput } from "./manifest.ts";
 import { exec, svnRange } from "./svn.ts";
 
@@ -18,7 +19,6 @@ export const TARGETS = ["linux-x86_64", "linux-i386", "windows-x86_64", "windows
 export const RELEASE_TARGETS = ["linux-x86_64", "linux-i386", "windows-x86_64", "windows-i386", "macos-aarch64",
   "macos-x86_64", "android-arm64-v8a", "android-armeabi-v7a"] as const satisfies
   readonly (typeof TARGETS)[number][];
-const REPOSITORY = "luccasfr/acbrlib-forge";
 const WORKFLOW = ".github/workflows/validate.yml";
 const RECIPE = [".gitattributes", ".dockerignore", ".github/workflows", "src", "scripts",
   "cli.ts", "docker", "patches", "modules.json", "package.json", "bun.lock"];
@@ -90,10 +90,69 @@ export function reportName(previous: number | undefined, revision: number, run: 
   return { report: `changes/r${previous}-r${revision}-ci${run}.md`, title: `# ACBr r${previous} → r${revision}` };
 }
 
+export function commitApproval(repo: string, head: string, revision: number, files: Record<string, string>): void {
+  const gitDirectory = gitAt(repo, ["rev-parse", "--absolute-git-dir"])!.trim();
+  const claim = join(gitDirectory, "forge-approval.lock");
+  let lock: number;
+  try {
+    lock = openSync(claim, "wx");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST")
+      throw new Error("Já existe uma aprovação ativa ou interrompida. Revise forge-approval.lock no diretório do Git.");
+    throw error;
+  }
+  try {
+    if (gitAt(repo, ["rev-parse", "HEAD"])?.trim() !== head || gitAt(repo, ["status", "--porcelain"])?.trim())
+      throw new Error("O checkout mudou durante a validação. Revise as alterações e tente novamente.");
+    const paths = Object.keys(files);
+    const tracked = paths.filter((path) => existsSync(join(repo, path)));
+    const added: string[] = [];
+    const staging = mkdtempSync(join(repo, ".forge-approval-"));
+    let signedCommit: string | undefined;
+    try {
+      for (const [index, path] of paths.entries())
+        writeFileSync(join(staging, String(index)), files[path]);
+      for (const [index, path] of paths.entries()) {
+        const forward = join(repo, path);
+        mkdirSync(dirname(forward), { recursive: true });
+        renameSync(join(staging, String(index)), forward);
+        if (!tracked.includes(path)) added.push(path);
+      }
+      gitAt(repo, ["add", "--", ...paths]);
+      gitAt(repo, ["commit", "-S", "-m", `chore(acbr): approve r${revision}`, "--", ...paths]);
+      signedCommit = gitAt(repo, ["rev-parse", "HEAD"])?.trim();
+      verifyApproval(repo);
+    } catch (error) {
+      const current = gitAt(repo, ["rev-parse", "HEAD"])?.trim();
+      if (signedCommit && current === signedCommit && gitAt(repo, ["rev-parse", "HEAD^"])?.trim() === head)
+        gitAt(repo, ["reset", "--soft", head]);
+      if (gitAt(repo, ["rev-parse", "HEAD"])?.trim() === head) {
+        if (tracked.length)
+          gitAt(repo, ["restore", "--source=HEAD", "--staged", "--worktree", "--", ...tracked]);
+        if (added.length) {
+          gitAt(repo, ["reset", "HEAD", "--", ...added]);
+          for (const path of added) rmSync(join(repo, path), { force: true });
+        }
+      }
+      throw error;
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
+    }
+  } finally {
+    closeSync(lock);
+    rmSync(claim, { force: true });
+  }
+}
+
 export async function approve(revision: number, run: string, notes = ""): Promise<void> {
   if (!Number.isSafeInteger(revision) || revision <= 0 || !/^[1-9][0-9]*$/.test(run))
     throw new Error("Informe uma revisão positiva e o ID numérico da execução de CI.");
   if (git(["status", "--porcelain"])) throw new Error("Confirme ou guarde as alterações locais antes da aprovação.");
+  const head = git(["rev-parse", "HEAD"]);
+  const history = readHistory();
+  if (history.some((entry) => entry.run === run))
+    throw new Error("Esta execução já consta do histórico; rode a matriz novamente.");
+  verifyOrdinalHistory(history);
   const email = git(["config", "user.email"]);
   const name = git(["config", "user.name"]);
   if (git(["config", "gpg.format"]) !== "ssh" || !name || !email)
@@ -110,7 +169,7 @@ export async function approve(revision: number, run: string, notes = ""): Promis
       workflow.conclusion !== "success" || workflow.head_branch !== "main" || workflow.head_repository?.full_name !== REPOSITORY ||
       !/^[a-f0-9]{40}$/.test(workflow.head_sha))
     throw new Error("Informe uma execução manual bem-sucedida do workflow de validação deste repositório.");
-  const recipe = recipeAt("HEAD");
+  const recipe = recipeAt(head);
   const patches = patchesDigest();
   const temp = mkdtempSync(join(tmpdir(), "acbrlib-forge-evidence-"));
   let records: Evidence[];
@@ -126,24 +185,25 @@ export async function approve(revision: number, run: string, notes = ""): Promis
     rmSync(temp, { recursive: true, force: true });
   }
 
-  const current = readLock();
-  const changes = revision > current.revision ? await svnRange(current.revision + 1, revision) : [];
-  const directory = join(ROOT, "changes");
-  const { report, title } = reportName(current.approvedBy ? current.revision : undefined, revision, run);
+  const previous = history.at(-1);
+  const range = upstreamRange(previous?.revision, revision);
+  const changes = range ? await svnRange(...range) : [];
+  const { report, title } = reportName(previous?.revision, revision, run);
   if (existsSync(join(ROOT, report))) throw new Error("Esta execução já consta do histórico; rode a matriz novamente.");
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(join(ROOT, report), [
-    title, "",
-    `[Validação nativa](https://github.com/${REPOSITORY}/actions/runs/${run}) em ${TARGETS.join(", ")}.`, "",
-    ...changes.filter((change) => change.relevant).map(({ revision, message }) => `- r${revision} ${message.replace(/\s+/g, " ")}`),
-    "",
-  ].join("\n"));
-  writeFileSync(buildsPath, `${JSON.stringify(records, null, 2)}\n`);
-  writeLock({
-    revision, approvedBy: `${name} <${email}>`, approvedAt: new Date().toISOString().slice(0, 10),
-    notes, patches, recipe, evidence: run, builds: digest(buildsPath),
+  const entry = {
+    revision, date: new Date().toISOString().slice(0, 10), run, notes, report,
+    commit: workflow.head_sha, version: buildVersion(ROOT, workflow.head_sha),
+    targets: records.map(({ target }) => target),
+  };
+  const inventory = `${JSON.stringify(records, null, 2)}\n`;
+  commitApproval(ROOT, head, revision, {
+    "acbr.lock": formatLock({
+      revision, approvedBy: `${name} <${email}>`, approvedAt: entry.date,
+      notes, patches, recipe, evidence: run, builds: createHash("sha256").update(inventory).digest("hex"),
+    }),
+    "approved-builds.json": inventory,
+    [report]: renderReport(title, entry, previous, changes, RECIPE),
+    [HISTORY_INDEX]: renderIndex([...history, entry]),
   });
-  git(["add", "acbr.lock", "approved-builds.json", report]);
-  git(["commit", "-S", "-m", `chore(acbr): approve r${revision}`, "--", "acbr.lock", "approved-builds.json", report]);
   console.log(JSON.stringify(verify()));
 }

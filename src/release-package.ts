@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { OFFICIAL_ACBR_URL, ROOT } from "./lock.ts";
+import { fileAt } from "./approval.ts";
+import { OFFICIAL_ACBR_URL, ROOT, WINDOWS_NFE_ORDINALS } from "./lock.ts";
 import { verifyOutput } from "./manifest.ts";
 import { approvedBuilds, RELEASE_TARGETS, TARGETS } from "./review.ts";
 
@@ -39,6 +40,8 @@ function packageTarget(target: string, input: string): void {
   const source = sourceLink(process.env.ACBRLIB_CORRESPONDING_SOURCE_URL ?? "");
   const evidence = approvedBuilds().find((entry) => entry.target === target);
   if (!evidence) throw new Error(`Não há evidência aprovada para ${target}.`);
+  const ordinals = target.startsWith("windows-") ? fileAt(ROOT, evidence.commit, WINDOWS_NFE_ORDINALS) : "";
+  const ordinalBaseline = ordinals ? (JSON.parse(ordinals) as { baseline: { revision: number } }).baseline.revision : undefined;
   verifyOutput(input, {
     forgeCommit: evidence.commit, forgeDirty: false, acbrUrl: OFFICIAL_ACBR_URL,
     acbrRevision: evidence.revision, patches: evidence.patches,
@@ -54,6 +57,9 @@ function packageTarget(target: string, input: string): void {
       `- Revisão SVN do ACBr: \`r${evidence.revision}\``,
       `- Commit do Forge: \`${evidence.commit}\``,
       `- SHA-256 dos patches compartilhados: \`${evidence.patches}\``,
+      ...(ordinalBaseline !== undefined && evidence.revision >= ordinalBaseline ? [
+        `- [Tabela de ordinais da NFe (Windows, a partir da r${ordinalBaseline})](https://github.com/luccasfr/acbrlib-forge/blob/${evidence.commit}/${WINDOWS_NFE_ORDINALS})`,
+      ] : []),
       `- Distribuição dos fontes: <${source}>`, "",
     ].join("\n"));
     const dist = join(ROOT, "dist");

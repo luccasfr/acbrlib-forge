@@ -38,7 +38,7 @@ Nos dois casos, execute a matriz novamente e reaprove a mesma revisão antes da 
 A `main` é protegida: exige pull request e o check `check`, inclusive para administradores. Mescle as PRs com **merge commit**. Squash e rebase recriam os commits sem a assinatura do aprovador, e a verificação passaria a recusar o lock. A assinatura que vale para a aprovação é a conferida pelo Forge contra `approvers`, independentemente do selo "Verified" do GitHub.
 
 1. Atualize a versão em `package.json` e mescle na `main` a receita que será publicada.
-2. Em **Actions → Validate ACBrLib**, execute o workflow manualmente na `main`, informando a revisão do SVN. Anote o ID da execução quando os quatro alvos passarem.
+2. Em **Actions → Validate ACBrLib**, execute o workflow manualmente na `main`, informando a revisão do SVN. Anote o ID da execução quando os oito alvos passarem.
 3. Numa branch criada a partir da `main`, com histórico completo:
 
    ```sh
@@ -46,10 +46,10 @@ A `main` é protegida: exige pull request e o check `check`, inclusive para admi
    bun run forge verify
    ```
 
-   O Forge compara revisão, receita, patches, commit de origem e SHA-256 do artefato de cada alvo. Depois grava `approved-builds.json`, o hash dele no `acbr.lock` e um relatório em `changes/`, num commit assinado. A interface `bun run forge review` faz o mesmo de forma guiada.
+   O Forge compara revisão, receita, patches, commit de origem e SHA-256 do artefato de cada alvo. Depois grava o inventário, o lock, o relatório e o [índice de aprovações](changes/README.md) num commit assinado. A interface `bun run forge review` faz o mesmo de forma guiada.
 4. Abra a PR da aprovação e mescle-a com merge commit.
 
-Para voltar a uma revisão anterior, repita o fluxo com essa revisão. Qualquer alteração na receita depois da validação exige uma nova execução.
+Para voltar a uma revisão anterior, repita o fluxo com essa revisão. Ao mesclar uma nova receita na `main`, o próximo release exige uma aprovação assinada dessa receita. Qualquer alteração depois da validação exige uma nova execução.
 
 ## 3. Publicar a distribuição
 

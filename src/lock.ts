@@ -9,6 +9,7 @@ export const OFFICIAL_ACBR_URL = "https://svn.code.sf.net/p/acbr/code/trunk2";
 export const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const LOCK_PATH = join(ROOT, "acbr.lock");
 export const PATCHES_PATH = join(ROOT, "patches/shared.json");
+export const WINDOWS_NFE_ORDINALS = "patches/windows-nfe-ordinals.json";
 export const DEFAULT_MODULES = JSON.parse(readFileSync(join(ROOT, "modules.json"), "utf8")) as string[];
 
 /** SHA-256 da lista de patches, o mesmo gravado no manifesto do build. */

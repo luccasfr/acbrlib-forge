@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { DEFAULT_MODULES, OFFICIAL_ACBR_URL, PATCHES_PATH, ROOT, readLock } from "./lock.ts";
+import { DEFAULT_MODULES, OFFICIAL_ACBR_URL, PATCHES_PATH, ROOT, readLock, WINDOWS_NFE_ORDINALS } from "./lock.ts";
 import { finalizeOutput } from "./manifest.ts";
 import { IMAGE } from "./svn.ts";
 
@@ -80,6 +80,10 @@ export function build(): void {
       ]);
       try {
         run("docker", ["cp", PATCHES_PATH, `${container}:/opt/acbrlib/patches.json`]);
+        if (modules.includes("NFe") && targets.some((target) => target.startsWith("windows-"))) {
+          const ordinalTable = join(ROOT, WINDOWS_NFE_ORDINALS);
+          run("docker", ["cp", ordinalTable, `${container}:/opt/acbrlib/windows-nfe-ordinals.json`]);
+        }
         run("docker", ["start", "-a", container]);
         run("docker", ["cp", `${container}:/out/.`, stage]);
       } finally {
