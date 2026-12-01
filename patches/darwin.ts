@@ -13,7 +13,23 @@
  * - No darwin `TThreadID` é um ponteiro (pthread_t), não um inteiro.
  */
 const crlf = (text: string) => text.replace(/\n/g, "\r\n");
-export const darwinPatches: { file: string; from: string; to: string }[] = [
+type DarwinPatch = { file: string } & ({ from: string; to: string } | { transform: (source: string) => string });
+
+/** O modo Linux reaproveitado no macOS ganhou a opção -g na r48988. */
+export function stripNFeDarwinDebugFlag(source: string): string {
+  const modes = /<(Item\d+) Name="Linux-x86_64(?:-MT)?">[\s\S]*?<\/\1>/gi;
+  const [mode, ...others] = source.matchAll(modes);
+  if (!mode || others.length)
+    throw new Error("Esperado um único modo Linux x86_64 no projeto ConsoleMT da NFe.");
+  const filtered = mode[0].replace(
+    /(<CustomOptions Value=")([^"]*)(")/g,
+    (_, start: string, flags: string, end: string) =>
+      start + flags.replace(/^-g(?=\s|$)\s*|\s+-g(?=\s|$)/g, "") + end,
+  );
+  return source.replace(modes, () => filtered);
+}
+
+export const darwinPatches: DarwinPatch[] = [
   {
     // Carregar só o `legacy` desliga o fallback para o `default` e nenhum PFX
     // abre (nem RC2: PKCS12KDF e HMAC ficam no `default`).
@@ -101,6 +117,10 @@ export const darwinPatches: { file: string; from: string; to: string }[] = [
     file: "Projetos/ACBrLib/Fontes/Comum/ACBrLibComum.pas",
     from: "IntToHex(GetThreadID,0)",
     to: "IntToHex(PtrUInt(GetThreadID),0)",
+  },
+  {
+    file: "Projetos/ACBrLib/Fontes/NFe/ACBrLibNFeConsoleMT.lpi",
+    transform: stripNFeDarwinDebugFlag,
   },
 ];
 

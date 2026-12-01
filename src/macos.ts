@@ -126,10 +126,17 @@ function ensureSources(): void {
 }
 
 function applyPatches(): void {
-  for (const { file, from, to } of [...sharedPatches, ...darwinPatches]) {
+  for (const patch of [...sharedPatches, ...darwinPatches]) {
+    const { file } = patch;
     const path = join(acbr, file);
     // Os fontes do ACBr são ISO-8859-1; latin1 preserva cada byte.
     const source = readFileSync(path, "latin1");
+    if ("transform" in patch) {
+      const output = patch.transform(source);
+      if (output !== source) writeFileSync(path, output, "latin1");
+      continue;
+    }
+    const { from, to } = patch;
     if (source.includes(to)) continue;
     if (source.split(from).length !== 2)
       fail(`Patch não aplicável (zero ou várias ocorrências) em ${file}: revise patches/.`);
@@ -223,7 +230,7 @@ function build(lazbuild: string, module: string): Entry[] {
   if (result.status !== 0) {
     const errors = readFileSync(log, "utf8")
       .split("\n")
-      .filter((line) => /Error|Fatal/.test(line))
+      .filter((line) => /error|fatal/i.test(line))
       .slice(-30);
     fail(errors.join("\n") || `lazbuild falhou para ${module}; veja ${log}`);
   }

@@ -103,6 +103,7 @@ const darwinReasons: Record<string, string> = {
   "ssl_openssl3_lib.pas": "Carrega as bibliotecas OpenSSL junto à ACBrLib no macOS.",
   "ACBrLibXml2Ext.pas": "Usa a libxml2 do sistema no macOS.",
   "ACBrLibComum.pas": "Converte o identificador de thread do macOS para o tipo usado no log.",
+  "ACBrLibNFeConsoleMT.lpi": "Retira a opção de depuração -g do modo Linux x64 reaproveitado no macOS.",
 };
 
 function patchCatalog(repo: string, { commit, revision }: HistoryEntry): Map<string, Patch> {
