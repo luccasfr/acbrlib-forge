@@ -1,66 +1,66 @@
 [
   {
     "target": "linux-x86_64",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "c2158dc50da5219a0552d1204ef0f6ef0b884dd7f70322ab94342c550b505054"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "2edff2ac83058f3ffab70ea5131220d9bcbf113fe58b5864aed24d599a3a26af"
   },
   {
     "target": "linux-i386",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "d688aa4d27827986bdda132564d6d6878104626ad5e711f5f391fcbe5a61cbc8"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "1e6e5e7d7380c1246929237d5a63c679d7260af0b753aa65abe45c5952780d4f"
   },
   {
     "target": "windows-x86_64",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "bdc384551a8faf3eaf8d557306399ea4094aa4998009577bde7914beab50b8cd"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "b8f8c877a63f1e301f088cd88bd5a7230c56c8b1f950831b2508c2d25444efdb"
   },
   {
     "target": "windows-i386",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "f8b441b7975e915925640f2964eada4e221b6815420a27116d69acca50cb90f0"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "209f6ceddfa4a98e2a6517bb12b3ed50eff84dae9e44abab6b13346ff155ef48"
   },
   {
     "target": "macos-aarch64",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "c443d6a59c05bbc85fe113cbaa984320560efa359a41b73ee1a41923b9e27511"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "b8c6dc224605ba00c729168adec69bd9ed312c880929485b5d19a814fde3b323"
   },
   {
     "target": "macos-x86_64",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "7b5b248f6b682f827db9aee4427da4b5d310e79dac42b8dfd9a749335239a777"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "1934b99145e24496a84a9ddf082a440c0fac3ef51018a9403e9b1ff5c851e2b1"
   },
   {
     "target": "android-arm64-v8a",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "90b47dfc935f0a02f5dbbfd0503fdb658f56cd160130386678f18fb65622df33"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "86625ab54ccf7232ec427e8bb804fedc2c8322f5e0bd834725653cc6a2e76c62"
   },
   {
     "target": "android-armeabi-v7a",
-    "commit": "7f53a6315be98f91fdb11aa14406215c57b7611e",
-    "revision": 48681,
+    "commit": "216122e0c1799d859cd14470164ed5859670eb54",
+    "revision": 49443,
     "patches": "d3804a108c3d5f37c01313eb7bc5993d10179c389d6995bbe3c189290ca9e219",
-    "recipe": "1a0fabc46582fcba936c75be63ca8b5eba670e224ced501a81b1e8aae8059b2b",
-    "archive": "21c4bd82970cf1e9bcccc336ab7cfa2797fbb84272e3471193d83a36a7c0eee1"
+    "recipe": "8399dbf532e88f1c8260175078567ace4d7a792ba7a0171e5e278c9c32a67720",
+    "archive": "f1cab1b52467b8b247b6dd0f89263dedfc58c58b4c8a7c76a4c4bb4d1e8f22b0"
   }
 ]
