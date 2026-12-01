@@ -11,7 +11,7 @@ Atualiza a revisão SVN do ACBr de r48681 para r49443. [Relatório da atualizaç
 ### Adicionado
 
 - Índice de aprovações e relatórios com mudanças no SVN, na receita do Forge e nos patches aplicados à ACBrLib.
-- Métodos `NFE_ObterListaChaves` e `NFE_ObterDownloadXml` para listar chaves e baixar XMLs de NFC-e pelo SAE da SEFAZ-SP.
+- A ACBrLib da r49443 exporta `NFE_ObterListaChaves` e `NFE_ObterDownloadXml` para listar chaves e baixar XMLs de NFC-e pelo SAE da SEFAZ-SP.
 
 ### Alterado
 

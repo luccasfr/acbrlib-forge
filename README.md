@@ -56,7 +56,7 @@ O build padrão gera Linux x64 e Windows x64. Para incluir os alvos de 32 bits, 
 
 ### Modos derivados no Windows i386
 
-Na r48681, só a NFe tem modo de build oficial para Windows 32 bits (`win32-i386-MT`). Para BAL, PosPrinter e AbecsPinpad, o Forge usa o modo win64 do próprio projeto, com as mesmas opções (`-dMT -dNOGUI`), e troca apenas a CPU e o sistema (`--cpu=i386 --os=win32`); o arquivo passa de `*64.dll` para `*32.dll`. O manifesto marca essas bibliotecas com `"derivedMode": true` e registra o modo usado em `buildMode`. Como os demais alvos, elas usam `cdecl`.
+Na r49443, a NFe tem modo oficial para Windows 32 bits (`win32-i386-MT`). Para BAL, PosPrinter e AbecsPinpad, o Forge usa o modo win64 do próprio projeto, preserva as opções (`-dMT -dNOGUI`) e seleciona a CPU e o sistema de 32 bits (`--cpu=i386 --os=win32`). As DLLs resultantes usam o sufixo `32.dll`. O manifesto marca essas bibliotecas com `"derivedMode": true` e registra o modo em `buildMode`. Como os demais alvos, elas usam `cdecl`.
 
 ### Android
 
