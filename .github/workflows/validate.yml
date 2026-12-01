@@ -40,6 +40,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run test
+      - run: bun src/history.ts --check
+      - run: python3 -B -m unittest discover -s tests -p test_nfe_ordinals.py
 
   candidate-policy:
     if: github.event_name == 'workflow_dispatch'

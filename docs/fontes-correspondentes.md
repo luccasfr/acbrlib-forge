@@ -18,6 +18,7 @@ O Forge aplica sobre a revisão exportada os patches versionados neste repositó
 
 - [`patches/shared.json`](../patches/shared.json): substituições exatas em todos os alvos;
 - [`patches/darwin.ts`](../patches/darwin.ts): ajustes para macOS em unidades do ACBr e do Synapse.
+- [`patches/windows-nfe-ordinals.json`](../patches/windows-nfe-ordinals.json): ordinais das exportações da NFe no Windows i386 e x64, a partir da r48681. O [script do build](../scripts/nfe_ordinals.py) aplica a tabela ao projeto Pascal e confere a DLL. O hash da receita cobre a tabela e o script.
 
 A receita completa de build, incluindo scripts, imagem Docker e workflows, está no mesmo commit. Para reproduzir um pacote, faça o checkout desse commit e siga o [guia de build](../README.md#compilar-a-partir-dos-fontes).
 

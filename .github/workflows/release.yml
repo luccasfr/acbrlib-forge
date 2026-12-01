@@ -43,6 +43,7 @@ jobs:
         id: approval
         run: |
           approval=$(bun cli.ts verify)
+          bun src/history.ts --check
           revision=$(jq -er .revision <<< "$approval")
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           run=$(bun -e 'import { readLock } from "./src/lock.ts"; console.log(readLock().evidence);')
@@ -59,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -98,6 +100,7 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
       REVISION: ${{ needs.preflight.outputs.revision }}
+      APPROVAL_RUN: ${{ needs.preflight.outputs.run }}
       TARGETS: ${{ needs.package.outputs.targets }}
       APPROVED_COMMIT: ${{ github.sha }}
       GH_REPO: ${{ github.repository }}
@@ -137,11 +140,17 @@ jobs:
           tag_commit=$(awk -v ref="refs/tags/$TAG" '$2 == ref {base=$1} $2 == ref "^{}" {peeled=$1} END {print peeled ? peeled : base}' <<< "$refs")
           test "$tag_commit" = "$APPROVED_COMMIT"
           modules=$(jq -er 'join(", ")' source/modules.json)
+          shopt -s nullglob
+          reports=(source/changes/*-ci"$APPROVAL_RUN".md)
+          test "${#reports[@]}" -eq 1
+          report=${reports[0]#source/}
           cat > release-notes.md <<EOF
           ACBrLib ConsoleMT compilada da revisão SVN r$REVISION.
 
           Módulos incluídos: $modules.
           Alvos publicados: ${TARGETS// /, }.
+
+          [Relatório desta aprovação](https://github.com/$GH_REPO/blob/$TAG/$report) · [Histórico de aprovações](https://github.com/$GH_REPO/blob/$TAG/changes/README.md)
           Selecione a arquitetura correspondente ao seu sistema. O pacote inclui
           dependências, schemas da NF-e, manifesto, licenças e informações dos fontes.
           As versões da toolchain e das dependências de cada alvo estão no

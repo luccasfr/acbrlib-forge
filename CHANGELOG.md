@@ -2,6 +2,18 @@
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+O [histórico de aprovações do ACBr](changes/README.md) registra a revisão SVN, a receita validada e os patches do Forge em cada aprovação.
+
+## Não publicado
+
+### Adicionado
+
+- Índice de aprovações e relatórios com mudanças no SVN, na receita do Forge e nos patches aplicados à ACBrLib.
+
+### Corrigido
+
+- Os builds Windows da NFe preservam os ordinais das DLLs da v0.4.0. O build confere a tabela nas duas arquiteturas e o CI testa as chamadas por nome e por ordinal.
+
 ## 0.4.0
 
 ### Adicionado

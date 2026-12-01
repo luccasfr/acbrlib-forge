@@ -127,7 +127,7 @@ RUN curl -fsSL -o /tmp/lazarus.tar.gz \
     && rm /tmp/lazbuild.log
 
 COPY --from=windows-runtime /opt/windows-runtime /opt/windows-runtime
-COPY docker/build.sh docker/patches.py scripts/smoke.py /opt/acbrlib/
+COPY docker/build.sh docker/patches.py scripts/smoke.py scripts/nfe_ordinals.py /opt/acbrlib/
 RUN chmod +x /opt/acbrlib/build.sh
 
 VOLUME ["/src", "/out"]
