@@ -13,6 +13,7 @@ O [histórico de aprovações do ACBr](changes/README.md) registra a revisão SV
 ### Corrigido
 
 - Os builds Windows da NFe preservam os ordinais das DLLs da v0.4.0. O build confere a tabela nas duas arquiteturas e o CI testa as chamadas por nome e por ordinal.
+- O build macOS da NFe retira a opção de depuração `-g` do modo Linux x64 reaproveitado pelo Forge.
 
 ## 0.4.0
 
