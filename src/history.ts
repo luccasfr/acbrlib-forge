@@ -114,11 +114,9 @@ function patchCatalog(repo: string, { commit, revision }: HistoryEntry): Map<str
     ...patch, catalog: shared, platforms: "Todos os alvos", contents: JSON.stringify(patch),
   }));
   const darwinSource = fileAt(repo, commit, darwin);
-  const assignments = [...darwinSource.matchAll(/^    file: "([^"]+)",\s*$/gm)];
+  const assignments = darwinSource.matchAll(/^    file: "([^"]+)",\r?\n([\s\S]*?)^  \},[ \t]*\r?$/gm);
   const groups = new Map<string, string>();
-  for (const [index, match] of assignments.entries()) {
-    const file = match[1];
-    const replacement = darwinSource.slice(match.index, assignments[index + 1]?.index);
+  for (const [, file, replacement] of assignments) {
     groups.set(file, (groups.get(file) ?? "") + replacement);
   }
   for (const [file, contents] of groups) {
